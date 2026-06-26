@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual Environment
+.venv/
+venv/
+.env
+
+# VS Code
+.vscode/
+
+# Dataset
+dataset/
+dataset_npy/
+dataset_npy_angka/
+
+# Raw Images
+raw_images/
+
+# Model
+model/
+*.keras
+*.h5
+*.tflite
+
+# Logs
+Logs/
+logs/
+
+# TensorBoard
+runs/
+
+# OS
+Thumbs.db
+.DS_Store

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BISINDO Recognition</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0f0f13;
+    color: #f0f0f0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.5rem;
+    background: #1a1a22;
+    border-bottom: 1px solid #2e2e3a;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+  }
+
+  header h1 span {
+    color: #7c6ff5;
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: #4ade80;
+    background: #0d2b1a;
+    border: 1px solid #166534;
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4ade80;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── LEFT — WEBCAM ── */
+  .cam-panel {
+    width: 50%;
+    background: #000;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid #2e2e3a;
+  }
+
+  .cam-panel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .cam-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 1rem 1.25rem;
+    background: linear-gradient(transparent, rgba(0,0,0,0.75));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .cam-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cam-stat-label {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.55);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .cam-stat-value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  /* ── RIGHT — PANEL ── */
+  .info-panel {
+    width: 50%;
+    background: #13131a;
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem;
+    gap: 1rem;
+    overflow-y: auto;
+  }
+
+  /* ── MODE SELECTOR ── */
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #2e2e3a;
+    border-radius: 10px;
+    background: #1a1a22;
+    color: #888;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .mode-btn:hover {
+    border-color: #7c6ff5;
+    color: #c4bfff;
+  }
+
+  .mode-btn.active {
+    background: #2a2460;
+    border-color: #7c6ff5;
+    color: #c4bfff;
+  }
+
+  /* ── PREDICTION CARD ── */
+  .pred-card {
+    background: #1a1a22;
+    border: 1px solid #2e2e3a;
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+
+  .card-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #666;
+    margin-bottom: 0.5rem;
+  }
+
+  .pred-char {
+    font-size: 4rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1;
+    font-family: 'Courier New', monospace;
+  }
+
+  /* ── CONFIDENCE BAR ── */
+  .conf-card {
+    background: #1a1a22;
+    border: 1px solid #2e2e3a;
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+
+  .conf-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  .conf-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #4ade80;
+  }
+
+  .conf-sub {
+    font-size: 0.75rem;
+    color: #555;
+  }
+
+  .conf-track {
+    height: 8px;
+    background: #2e2e3a;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .conf-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #4ade80, #22d3ee);
+    transition: width 0.4s ease;
+  }
+
+  /* ── HISTORY ── */
+  .history-card {
+    background: #1a1a22;
+    border: 1px solid #2e2e3a;
+    border-radius: 14px;
+    padding: 1.25rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+    flex: 1;
+    margin-top: 0.75rem;
+  }
+
+  .hist-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: #0f0f13;
+    border: 1px solid #2e2e3a;
+    border-radius: 8px;
+  }
+
+  .hist-char {
+    font-family: 'Courier New', monospace;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #fff;
+    min-width: 28px;
+  }
+
+  .hist-conf {
+    font-size: 0.8rem;
+    color: #aaa;
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  .hist-mode {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #2a2460;
+    color: #c4bfff;
+    text-transform: capitalize;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>BISINDO <span>Recognition</span></h1>
+  <div class="live-badge">
+    <div class="live-dot"></div>
+    Kamera Aktif
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+
+  <!-- LEFT: Webcam -->
+  <div class="cam-panel">
+    <img id="video" src="/video_feed?mode=huruf" alt="Webcam Feed">
+    <div class="cam-overlay">
+      <div class="cam-stat">
+        <span class="cam-stat-label">Mode</span>
+        <span class="cam-stat-value" id="mode-label">Huruf</span>
+      </div>
+      <div class="cam-stat" style="text-align:right">
+        <span class="cam-stat-label">Stream</span>
+        <span class="cam-stat-value">30 fps</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Info Panel -->
+  <div class="info-panel">
+
+    <!-- Mode Selector -->
+    <div class="mode-tabs">
+      <button class="mode-btn active" data-mode="huruf" onclick="setMode(this)">Huruf</button>
+      <button class="mode-btn" data-mode="angka" onclick="setMode(this)">Angka</button>
+      <button class="mode-btn" data-mode="gesture" onclick="setMode(this)">Gesture</button>
+    </div>
+
+    <!-- Prediction -->
+    <div class="pred-card">
+      <div class="card-label">Prediksi</div>
+      <div class="pred-char" id="pred-char">–</div>
+    </div>
+
+    <!-- Confidence -->
+    <div class="conf-card">
+      <div class="card-label">Akurasi</div>
+      <div class="conf-header">
+        <div class="conf-value" id="conf-value">–</div>
+        <div class="conf-sub">Tingkat keyakinan model</div>
+      </div>
+      <div class="conf-track">
+        <div class="conf-fill" id="conf-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-card">
+      <div class="card-label">Riwayat Prediksi</div>
+      <div class="history-list" id="history-list">
+        <!-- Diisi otomatis via JS -->
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  const video       = document.getElementById('video');
+  const modeLabel   = document.getElementById('mode-label');
+  const predChar    = document.getElementById('pred-char');
+  const confValue   = document.getElementById('conf-value');
+  const confFill    = document.getElementById('conf-fill');
+  const historyList = document.getElementById('history-list');
+
+  let currentMode = 'huruf';
+  let historyItems = [];
+
+  function setMode(btn) {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    modeLabel.textContent = btn.textContent.trim();
+    video.src = '/video_feed?mode=' + currentMode;
+  }
+
+  /* ─── Polling prediksi dari endpoint JSON ─── */
+  /* Opsional: jika kamu menambahkan /prediction endpoint di Flask */
+  async function pollPrediction() {
+    try {
+      const res  = await fetch('/prediction?mode=' + currentMode);
+      const data = await res.json();
+
+      const pred = data.prediction ?? '–';
+      const conf = data.confidence ?? 0;
+
+      predChar.textContent  = pred;
+      confValue.textContent = conf.toFixed(2) + '%';
+      confFill.style.width  = Math.min(conf, 100) + '%';
+
+      if (pred !== '–' && conf > 0) {
+        addHistory(pred, conf, currentMode);
+      }
+    } catch (e) {
+      /* endpoint belum ada – abaikan */
+    }
+  }
+
+  function addHistory(char, conf, mode) {
+    /* hindari duplikat berturut-turut */
+    if (historyItems.length && historyItems[0].char === char) return;
+
+    historyItems.unshift({ char, conf, mode });
+    if (historyItems.length > 10) historyItems.pop();
+
+    historyList.innerHTML = historyItems.map(item => `
+      <div class="hist-item">
+        <span class="hist-char">${item.char}</span>
+        <span class="hist-conf">${item.conf.toFixed(2)}%</span>
+        <span class="hist-mode">${item.mode}</span>
+      </div>
+    `).join('');
+  }
+
+  setInterval(pollPrediction, 500);
+</script>
+
+</body>
+</html>
